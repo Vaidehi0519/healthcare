@@ -228,7 +228,7 @@ class _OnboardingActionButton extends StatelessWidget {
     return SizedBox(
       height: 57,
       child: OutlinedButton(
-        onPressed: onPressed ?? () {},
+        onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           backgroundColor: isPrimary ? const Color(0xFF3F82F6) : Colors.white,
           foregroundColor: isPrimary ? Colors.white : const Color(0xFF3F82F6),

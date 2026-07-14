@@ -42,7 +42,7 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   Future<void> _openOnboarding() async {
-    await Future<void>.delayed(const Duration(seconds: 3));
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
 
     if (!mounted) {
       return;

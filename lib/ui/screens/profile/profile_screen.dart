@@ -91,7 +91,7 @@ class FaqDetailScreen extends StatelessWidget {
       body: ListView.separated(
         padding: const EdgeInsets.all(20),
         itemCount: faqs.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (context, index) {
           final faq = faqs[index];
           return Card(
@@ -254,9 +254,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               left: 0,
               right: 0,
               bottom: 0,
-              child: const AppBottomNavigation(
-                activeTab: AppBottomNavTab.profile,
-              ),
+              child: AppBottomNavigation(activeTab: AppBottomNavTab.profile),
             ),
           ],
         ),

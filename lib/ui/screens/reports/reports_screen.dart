@@ -48,9 +48,7 @@ class ReportsScreen extends StatelessWidget {
               left: 0,
               right: 0,
               bottom: 0,
-              child: const AppBottomNavigation(
-                activeTab: AppBottomNavTab.reports,
-              ),
+              child: AppBottomNavigation(activeTab: AppBottomNavTab.reports),
             ),
           ],
         ),

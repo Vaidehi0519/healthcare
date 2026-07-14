@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:healthcare/services/healthcare_activity_service.dart';
+import 'package:healthcare/services/profile_service.dart';
 import 'package:healthcare/ui/screens/home/article_detail_screen.dart';
 import 'package:healthcare/ui/screens/home/health_article.dart';
 import 'package:healthcare/ui/screens/home/health_articles_screen.dart';
@@ -22,6 +23,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   );
   int _cartCount = 0;
   List<String> _appointments = <String>[];
+  String _userName = 'Ruchita';
 
   @override
   void initState() {
@@ -29,6 +31,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _searchController.addListener(() => setState(() {}));
     _loadActivity();
+    _loadProfile();
   }
 
   Future<void> _loadActivity() async {
@@ -40,6 +43,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     setState(() {
       _cartCount = cartCount;
       _appointments = appointments;
+    });
+  }
+
+  Future<void> _loadProfile() async {
+    final name = await ProfileService.getName();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _userName = name;
     });
   }
 
@@ -230,6 +243,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             Column(
               children: [
                 _HomeHero(
+                  userName: _userName,
                   cartCount: _cartCount,
                   onCartTap: () async {
                     await Navigator.of(context).push(
@@ -276,11 +290,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
 class _HomeHero extends StatelessWidget {
   const _HomeHero({
+    required this.userName,
     required this.onProfileTap,
     required this.onCartTap,
     required this.cartCount,
   });
 
+  final String userName;
   final VoidCallback onProfileTap;
   final VoidCallback onCartTap;
   final int cartCount;
@@ -317,7 +333,7 @@ class _HomeHero extends StatelessWidget {
               children: [
                 const Text('welcome !', style: AppTextStyles.homeWelcome),
                 const SizedBox(height: 4),
-                const Text('Ruchita', style: AppTextStyles.homeName),
+                Text(userName, style: AppTextStyles.homeName),
                 const SizedBox(height: 24),
                 const Text(
                   'How is it going today ?',

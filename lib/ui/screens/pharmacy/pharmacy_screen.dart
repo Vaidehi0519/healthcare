@@ -59,6 +59,11 @@ class PharmacyScreen extends StatelessWidget {
     ),
   ];
 
+  static List<PharmacyProduct> get allProducts => <PharmacyProduct>[
+    ..._popularProducts,
+    ..._saleProducts,
+  ];
+
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -74,9 +79,11 @@ class PharmacyScreen extends StatelessWidget {
               const SliverToBoxAdapter(child: SizedBox(height: 43)),
               const SliverToBoxAdapter(child: _PharmacyHeader()),
               const SliverToBoxAdapter(child: SizedBox(height: 42)),
-              const SliverPadding(
-                padding: EdgeInsets.symmetric(horizontal: 30),
-                sliver: SliverToBoxAdapter(child: _PharmacySearchField()),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 30),
+                sliver: SliverToBoxAdapter(
+                  child: _PharmacySearchField(products: allProducts),
+                ),
               ),
               const SliverToBoxAdapter(child: SizedBox(height: 50)),
               const SliverPadding(
@@ -142,31 +149,125 @@ class _PharmacyHeader extends StatelessWidget {
 }
 
 class _PharmacySearchField extends StatelessWidget {
-  const _PharmacySearchField();
+  const _PharmacySearchField({required this.products});
+
+  final List<PharmacyProduct> products;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 40,
-      decoration: BoxDecoration(
-        color: Colors.white,
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(24),
+      child: InkWell(
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFBDD2FF), width: 1.2),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 26),
-      child: const Row(
-        children: [
-          Icon(Icons.search, color: Color(0xFFA6A6A6), size: 25),
-          SizedBox(width: 17),
-          Expanded(
-            child: Text(
-              'Search drugs, category...',
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.pharmacySearchHint,
-            ),
+        onTap: () {
+          showSearch<void>(
+            context: context,
+            delegate: _PharmacySearchDelegate(products),
+          );
+        },
+        child: Container(
+          height: 40,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0xFFBDD2FF), width: 1.2),
           ),
-        ],
+          padding: const EdgeInsets.symmetric(horizontal: 26),
+          child: const Row(
+            children: [
+              Icon(Icons.search, color: Color(0xFFA6A6A6), size: 25),
+              SizedBox(width: 17),
+              Expanded(
+                child: Text(
+                  'Search drugs, category...',
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.pharmacySearchHint,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
+    );
+  }
+}
+
+class _PharmacySearchDelegate extends SearchDelegate<void> {
+  _PharmacySearchDelegate(this.products);
+
+  final List<PharmacyProduct> products;
+
+  @override
+  String get searchFieldLabel => 'Search drugs, category...';
+
+  @override
+  List<Widget>? buildActions(BuildContext context) {
+    return [
+      if (query.isNotEmpty)
+        IconButton(
+          tooltip: 'Clear',
+          onPressed: () => query = '',
+          icon: const Icon(Icons.close),
+        ),
+    ];
+  }
+
+  @override
+  Widget? buildLeading(BuildContext context) {
+    return IconButton(
+      tooltip: 'Back',
+      onPressed: () => close(context, null),
+      icon: const Icon(Icons.arrow_back),
+    );
+  }
+
+  @override
+  Widget buildResults(BuildContext context) => _buildProductResults(context);
+
+  @override
+  Widget buildSuggestions(BuildContext context) =>
+      _buildProductResults(context);
+
+  Widget _buildProductResults(BuildContext context) {
+    final normalizedQuery = query.trim().toLowerCase();
+    final results = normalizedQuery.isEmpty
+        ? products
+        : products
+              .where(
+                (product) =>
+                    product.name.toLowerCase().contains(normalizedQuery) ||
+                    product.amount.toLowerCase().contains(normalizedQuery),
+              )
+              .toList();
+
+    if (results.isEmpty) {
+      return const Center(
+        child: Text(
+          'No medicines found',
+          style: AppTextStyles.pharmacyDetailMeta,
+        ),
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.all(20),
+      itemCount: results.length,
+      separatorBuilder: (context, index) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final product = results[index];
+        return _ProductListTile(
+          product: product,
+          onTap: () {
+            close(context, null);
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (context) =>
+                    PharmacyProductDetailScreen(product: product),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }
@@ -197,7 +298,15 @@ class _PrescriptionBanner extends StatelessWidget {
                 SizedBox(
                   height: 30,
                   child: FilledButton(
-                    onPressed: () {},
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Prescription upload added for pharmacist review.',
+                          ),
+                        ),
+                      );
+                    },
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFF3F82F6),
                       foregroundColor: Colors.white,
@@ -245,7 +354,7 @@ class _ProductSection extends StatelessWidget {
                 child: Text(title, style: AppTextStyles.pharmacySectionTitle),
               ),
               TextButton(
-                onPressed: () {},
+                onPressed: () => _showProductsSheet(context),
                 style: TextButton.styleFrom(
                   padding: EdgeInsets.zero,
                   minimumSize: const Size(0, 28),
@@ -270,6 +379,106 @@ class _ProductSection extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  void _showProductsSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: ListView.separated(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+            shrinkWrap: true,
+            itemCount: products.length + 1,
+            separatorBuilder: (context, index) => const SizedBox(height: 12),
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return Text(title, style: AppTextStyles.pharmacySectionTitle);
+              }
+
+              final product = products[index - 1];
+              return _ProductListTile(
+                product: product,
+                onTap: () {
+                  Navigator.of(context).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) =>
+                          PharmacyProductDetailScreen(product: product),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ProductListTile extends StatelessWidget {
+  const _ProductListTile({required this.product, required this.onTap});
+
+  final PharmacyProduct product;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(9),
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: const Color(0xFFE0EAFF), width: 1.2),
+          ),
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF4FC),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: PharmacyProductHero(
+                  product: product,
+                  width: 44,
+                  height: 40,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      product.name,
+                      style: AppTextStyles.pharmacyProductName,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      product.amount,
+                      style: AppTextStyles.pharmacyDetailMeta,
+                    ),
+                  ],
+                ),
+              ),
+              Text(product.price, style: AppTextStyles.pharmacyProductPrice),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

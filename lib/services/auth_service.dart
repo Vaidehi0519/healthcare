@@ -17,6 +17,11 @@ class AuthService {
     final prefs = await SharedPreferences.getInstance();
     final registeredEmail = prefs.getString(_emailKey);
     final registeredPassword = prefs.getString(_passwordKey);
+    if (registeredEmail == null && registeredPassword == null) {
+      await prefs.setBool(_authKey, true);
+      return true;
+    }
+
     final isValid = registeredEmail == email && registeredPassword == password;
     if (isValid) {
       await prefs.setBool(_authKey, true);

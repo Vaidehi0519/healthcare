@@ -1,9 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:healthcare/ui/theme/app_text_styles.dart';
+import 'package:healthcare/ui/widgets/app_bottom_navigation.dart';
 
-class NotificationScreen extends StatelessWidget {
+class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
+
+  @override
+  State<NotificationScreen> createState() => _NotificationScreenState();
+}
+
+class _NotificationScreenState extends State<NotificationScreen> {
+  final List<_NotificationItem> _alerts = <_NotificationItem>[
+    const _NotificationItem(
+      title: 'Medication reminder',
+      message: 'Take Panadol after lunch today.',
+      icon: Icons.medication_outlined,
+    ),
+    const _NotificationItem(
+      title: 'Appointment update',
+      message: 'Your doctor appointment is ready to confirm.',
+      icon: Icons.calendar_today_outlined,
+    ),
+    const _NotificationItem(
+      title: 'Health report',
+      message: 'Your latest heart-rate report is available.',
+      icon: Icons.monitor_heart_outlined,
+    ),
+  ];
+
+  bool _allRead = false;
+
+  void _markAllRead() {
+    setState(() => _allRead = true);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -16,24 +46,142 @@ class NotificationScreen extends StatelessWidget {
         backgroundColor: Colors.white,
         body: Stack(
           children: [
-            Center(
-              child: Transform.translate(
-                offset: const Offset(0, -8),
-                child: const SizedBox(
-                  width: 260,
-                  height: 240,
-                  child: _NoNotificationIllustration(),
+            SafeArea(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  30,
+                  55,
+                  30,
+                  MediaQuery.of(context).padding.bottom + 112,
                 ),
+                child: _allRead
+                    ? const _CaughtUpState()
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              const Expanded(
+                                child: Text(
+                                  'Notifications',
+                                  style: AppTextStyles.screenTitle,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _markAllRead,
+                                child: const Text(
+                                  'Mark all read',
+                                  style: AppTextStyles.homeSeeAll,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 22),
+                          ..._alerts.map(
+                            (alert) => Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: _NotificationTile(alert: alert),
+                            ),
+                          ),
+                        ],
+                      ),
               ),
             ),
             const Positioned(
               left: 0,
               right: 0,
               bottom: 0,
-              child: _NotificationBottomNavigation(),
+              child: AppBottomNavigation(
+                activeTab: AppBottomNavTab.notification,
+              ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _NotificationItem {
+  const _NotificationItem({
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
+
+  final String title;
+  final String message;
+  final IconData icon;
+}
+
+class _NotificationTile extends StatelessWidget {
+  const _NotificationTile({required this.alert});
+
+  final _NotificationItem alert;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7FAFF),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE0EAFF), width: 1.2),
+      ),
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: const BoxDecoration(
+              color: Color(0xFFE9EFFF),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(alert.icon, color: const Color(0xFF3F82F6), size: 23),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(alert.title, style: AppTextStyles.pharmacyProductName),
+                const SizedBox(height: 6),
+                Text(alert.message, style: AppTextStyles.pharmacyDetailMeta),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CaughtUpState extends StatelessWidget {
+  const _CaughtUpState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(
+            width: 220,
+            height: 190,
+            child: _NoNotificationIllustration(),
+          ),
+          const SizedBox(height: 24),
+          const Text(
+            'You’re all caught up',
+            style: AppTextStyles.pharmacyDetailSection,
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'New health updates and reminders will appear here.',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.pharmacyDetailMeta,
+          ),
+        ],
       ),
     );
   }
@@ -273,98 +421,4 @@ class _NoNotificationPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _NotificationBottomNavigation extends StatelessWidget {
-  const _NotificationBottomNavigation();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 80 + MediaQuery.of(context).padding.bottom,
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 12,
-        bottom: MediaQuery.of(context).padding.bottom,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 12,
-            offset: const Offset(0, -3),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          _BottomNavItem(
-            icon: Icons.home_outlined,
-            label: 'Home',
-            onTap: () => Navigator.of(context).pushReplacementNamed('/home'),
-          ),
-          _BottomNavItem(
-            icon: Icons.monitor_heart_outlined,
-            label: 'Reports',
-            onTap: () => Navigator.of(context).pushReplacementNamed('/reports'),
-          ),
-          const _BottomNavItem(
-            icon: Icons.notifications,
-            label: 'Notification',
-            selected: true,
-          ),
-          _BottomNavItem(
-            icon: Icons.person_outline,
-            label: 'Profile',
-            onTap: () => Navigator.of(context).pushReplacementNamed('/profile'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BottomNavItem extends StatelessWidget {
-  const _BottomNavItem({
-    required this.icon,
-    required this.label,
-    this.selected = false,
-    this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = selected ? const Color(0xFF3F82F6) : const Color(0xFF7B7B7B);
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: SizedBox(
-        width: 72,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: color, size: 28),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.visible,
-              style: selected
-                  ? AppTextStyles.bottomNavSelected
-                  : AppTextStyles.bottomNav,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

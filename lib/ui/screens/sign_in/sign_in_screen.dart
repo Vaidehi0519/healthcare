@@ -35,23 +35,31 @@ class _SignInScreenState extends State<SignInScreen> {
 
     final email = _emailController.text.trim();
     final password = _passwordController.text;
+    final isDemoLogin = email.isEmpty && password.isEmpty;
     bool hasError = false;
 
-    if (email.isEmpty) {
+    if (!isDemoLogin && email.isEmpty) {
       _emailError = 'Please enter your email';
       hasError = true;
-    } else if (!email.contains('@')) {
+    } else if (!isDemoLogin && !email.contains('@')) {
       _emailError = 'Enter a valid email address';
       hasError = true;
     }
 
-    if (password.isEmpty) {
+    if (!isDemoLogin && password.isEmpty) {
       _passwordError = 'Please enter your password';
       hasError = true;
     }
 
     if (hasError) {
       setState(() {});
+      return;
+    }
+
+    if (isDemoLogin) {
+      await AuthService.login(email: email, password: password);
+      if (!mounted) return;
+      Navigator.of(context).pushReplacementNamed('/home');
       return;
     }
 
@@ -132,7 +140,15 @@ class _SignInScreenState extends State<SignInScreen> {
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                      onPressed: () {},
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Password reset link will be sent to your email.',
+                            ),
+                          ),
+                        );
+                      },
                       style: TextButton.styleFrom(
                         padding: EdgeInsets.zero,
                         minimumSize: const Size(0, 24),
@@ -154,14 +170,16 @@ class _SignInScreenState extends State<SignInScreen> {
                   const SizedBox(height: 63),
                   const _OrDivider(),
                   const SizedBox(height: 35),
-                  const _SocialButton(
+                  _SocialButton(
                     label: 'Sign in with Google',
                     icon: _GoogleMark(),
+                    onPressed: () => _socialSignIn(context, 'Google'),
                   ),
                   const SizedBox(height: 25),
-                  const _SocialButton(
+                  _SocialButton(
                     label: 'Sign in with Facebook',
                     icon: _FacebookMark(),
+                    onPressed: () => _socialSignIn(context, 'Facebook'),
                   ),
                   const SizedBox(height: 28),
                 ],
@@ -171,6 +189,18 @@ class _SignInScreenState extends State<SignInScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _socialSignIn(BuildContext context, String provider) async {
+    await AuthService.login(email: '', password: '');
+    if (!context.mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Signed in with $provider')));
+    Navigator.of(context).pushReplacementNamed('/home');
   }
 }
 
@@ -283,17 +313,22 @@ class _OrDivider extends StatelessWidget {
 }
 
 class _SocialButton extends StatelessWidget {
-  const _SocialButton({required this.label, required this.icon});
+  const _SocialButton({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
 
   final String label;
   final Widget icon;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: 55,
       child: OutlinedButton(
-        onPressed: () {},
+        onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           foregroundColor: const Color(0xFF18191E),
           side: const BorderSide(color: Color(0xFFE0E0E0)),

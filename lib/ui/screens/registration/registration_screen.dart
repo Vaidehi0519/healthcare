@@ -257,19 +257,78 @@ class _TermsAgreement extends StatelessWidget {
                 TextSpan(
                   text: 'Terms of\nService',
                   style: AppTextStyles.authLegalLink,
-                  recognizer: TapGestureRecognizer()..onTap = () {},
+                  recognizer: TapGestureRecognizer()
+                    ..onTap = () => _showPolicySheet(
+                      context,
+                      'Terms of Service',
+                      'Use this app to manage appointments, pharmacy orders, '
+                          'reports, and profile information responsibly.',
+                    ),
                 ),
                 const TextSpan(text: ' and '),
                 TextSpan(
                   text: 'Privacy Policy',
                   style: AppTextStyles.authLegalLink,
-                  recognizer: TapGestureRecognizer()..onTap = () {},
+                  recognizer: TapGestureRecognizer()
+                    ..onTap = () => _showPolicySheet(
+                      context,
+                      'Privacy Policy',
+                      'Your profile, appointment, and cart information is saved '
+                          'locally on this device for this demo app.',
+                    ),
                 ),
               ],
             ),
           ),
         ),
       ],
+    );
+  }
+
+  void _showPolicySheet(BuildContext context, String title, String body) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            28,
+            24,
+            28,
+            MediaQuery.of(context).padding.bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: AppTextStyles.pharmacyDetailSection),
+              const SizedBox(height: 12),
+              Text(body, style: AppTextStyles.detailBody),
+              const SizedBox(height: 20),
+              SizedBox(
+                height: 50,
+                child: FilledButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF3F82F6),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                  ),
+                  child: const Text(
+                    'Got it',
+                    style: AppTextStyles.primaryButton,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

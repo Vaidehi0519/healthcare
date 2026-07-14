@@ -21,7 +21,7 @@ class _DoctorDetailScreenState extends State<DoctorDetailScreen> {
   static const List<_AppointmentDay> _days = [
     _AppointmentDay(day: 'Mon', date: '21'),
     _AppointmentDay(day: 'Tue', date: '22'),
-    _AppointmentDay(day: 'Wed', date: '23', selected: true),
+    _AppointmentDay(day: 'Wed', date: '23'),
     _AppointmentDay(day: 'Thu', date: '24'),
     _AppointmentDay(day: 'Fri', date: '25'),
     _AppointmentDay(day: 'Sat', date: '26'),
@@ -358,25 +358,18 @@ class _BookAppointmentButton extends StatelessWidget {
 }
 
 class _AppointmentDay {
-  const _AppointmentDay({
-    required this.day,
-    required this.date,
-    this.selected = false,
-  });
+  const _AppointmentDay({required this.day, required this.date});
 
   final String day;
   final String date;
-  final bool selected;
 }
 
 class _AppointmentTime {
   const _AppointmentTime(
     this.label, {
-    this.selected = false,
     this.disabled = false,
   });
 
   final String label;
-  final bool selected;
   final bool disabled;
 }
